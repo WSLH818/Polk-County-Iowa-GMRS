@@ -43,6 +43,16 @@
     </span>
   </a>
 </div>
+<!-- Optional event banner from updates.json. Hidden unless an editor
+     turns it on. The automatic Thursday net reminder stays above it. -->
+<div id="eventBanner" class="event-banner" hidden>
+  <a class="event-banner-link" id="eventBannerLink" href="calendar.html" aria-label="Event reminder — go to the calendar">
+    <span class="event-icon" aria-hidden="true">📅</span>
+    <span class="event-banner-text">
+      <strong id="eventBannerTitle">Event reminder:</strong><span id="eventBannerText"></span>
+    </span>
+  </a>
+</div>
 </div>
 <script>
   /* Net reminder banner, like the weather alert but gold and steady.
@@ -449,6 +459,7 @@
   </div>
 </footer>
 
+<script src="assets/updates.js"></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

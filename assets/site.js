@@ -690,7 +690,7 @@
     var banner = document.getElementById("alertBanner");
     var box = document.getElementById("activeAlerts");
     var weatherTab = document.getElementById("weatherTab");
-    if (!banner || !box) return;
+    if (!banner) return;
     function syncHeight(){
       if (window.__syncBannerHeight) window.__syncBannerHeight();
     }
@@ -698,7 +698,7 @@
       var ends = banner.getAttribute("data-baked-ends");
       if (ends && new Date(ends).getTime() <= Date.now()) {
         banner.hidden = true;
-        box.hidden = true;
+        if (box) box.hidden = true;
         if (weatherTab) {
           weatherTab.classList.remove("wx-alert");
           weatherTab.removeAttribute("aria-label");
@@ -706,6 +706,7 @@
         syncHeight();
       }
     }
+    window.__expireWeatherAlert = expire;
     expire();
     syncHeight();
     if (window.requestAnimationFrame) requestAnimationFrame(syncHeight);
