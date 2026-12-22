@@ -1,0 +1,167 @@
+{
+  "alertBanner": {
+    "show": true,
+    "title": "⚠ Active warning:",
+    "text": "Winter Storm Warning — midnight Tuesday night to Thu, Dec 24, 6:00 AM CT · 3 to 7 inches of snow, up to around 10 inches near I-35 · gusts to 45 mph, visibility under a quarter mile Wednesday",
+    "ends": "2026-12-24T06:00:00-06:00",
+    "weatherDetails": {
+      "name": "Winter Storm Warning",
+      "until": "Midnight Tuesday night to 6:00 AM CST Thursday, Dec 24.",
+      "headline": "Updated December 22 at 3:55 AM CST by NWS Des Moines IA — heavy snow expected. Total snow accumulations 3 to 7 inches, with localized totals up to around 10 inches near the I-35 corridor. A light glazing of ice is possible, winds could gust as high as 45 mph, and visibility may drop below a quarter mile Wednesday in falling and blowing snow."
+    }
+  },
+  "eventBanner": {
+    "show": false,
+    "title": "Event reminder:",
+    "text": "",
+    "href": "calendar.html",
+    "ends": ""
+  },
+  "announcements": [
+    {
+      "when": "Monday, Dec 21, 2026",
+      "title": "Yesterday's QSL log",
+      "largeText": true,
+      "paragraphs": [
+        "**1 contact logged**",
+        "**8:30 PM** — **`WRJG958`** (Alex, Urbandale) talked with **`WSDC517`** (Ray, Saylor Township) on **`462.700 MHz`** repeater, **`PL 141.3`**. Signal 5/9, very good.",
+        "Log your call on the [QSL Card tab](qsl-card.html) and your contact could be on tomorrow's list!"
+      ]
+    },
+    {
+      "when": "Every Thursday",
+      "title": "Weekly net · 8:00 PM",
+      "paragraphs": [
+        "Check in on the **`462.700 MHz`** repeater, **`PL 141.3`**. The best way to meet the group — all GMRS operators are welcome on the air."
+      ]
+    },
+    {
+      "when": "Every morning",
+      "title": "Daily weather post",
+      "paragraphs": [
+        "A Polk County forecast is posted to the Facebook group every morning, and National Weather Service watches, warnings, and advisories are posted as they're issued."
+      ]
+    },
+    {
+      "when": "Every month",
+      "title": "Siren validation",
+      "paragraphs": [
+        "G.R.E.A.T. volunteers help validate Polk County's outdoor warning sirens with Emergency Management. Watch the Facebook group for sign-ups, or [email the team](mailto:polkcountyiowagmrs@gmail.com) to volunteer."
+      ]
+    },
+    {
+      "when": "Ongoing",
+      "title": "ARES public-service events",
+      "paragraphs": [
+        "Polk County ARES needs radio operators for public-service events through the year. See what's coming up and [sign up at dmraa.com/ares](https://dmraa.com/ares)."
+      ]
+    }
+  ],
+  "calendar": {
+    "standing": [
+      {
+        "dateTop": "Every",
+        "dateMain": "Thursday",
+        "title": "Weekly net · 8:00 PM",
+        "details": "Check in on the **`462.700 MHz`** repeater, **`PL 141.3`**. All GMRS operators welcome.",
+        "tag": "Net"
+      },
+      {
+        "dateTop": "Every",
+        "dateMain": "Month",
+        "title": "Outdoor warning siren validation",
+        "details": "G.R.E.A.T. volunteers help validate Polk County's outdoor warning sirens with **Polk County Emergency Management**. Watch the Facebook group for sign-ups.",
+        "tag": "Siren validation"
+      }
+    ],
+    "ares": [
+      {
+        "dateTop": "Jan 2027",
+        "dateMain": "31",
+        "title": "Time Travel 5K/10K/Half Marathon",
+        "details": "Sunday, January 31, 2027 · Altoona",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Mar 2027",
+        "dateMain": "14",
+        "title": "Time to Paddy 5K/10K/Lucky 13.1",
+        "details": "Sunday, March 14, 2027 · Polk City",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Apr 2027",
+        "dateMain": "4",
+        "title": "Fight for Air Climb",
+        "details": "Sunday, April 4, 2027 · Downtown Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Apr 2027",
+        "dateMain": "25",
+        "title": "Do Not Stop 5K/10K/Half Marathon",
+        "details": "Sunday, April 25, 2027 · Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "May 2027",
+        "dateMain": "8",
+        "title": "Market to Market Relay",
+        "details": "Saturday, May 8, 2027 · Jefferson to Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "May 2027",
+        "dateMain": "30",
+        "title": "Hometown 5K/10K/Half Marathon",
+        "details": "Sunday, May 30, 2027 · Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Jul 2027",
+        "dateMain": "11",
+        "title": "Heatwave Half Marathon",
+        "details": "Sunday, July 11, 2027 · Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Aug 2027",
+        "dateMain": "15",
+        "title": "Summer Sizzler",
+        "details": "Sunday, August 15, 2027 · Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Sep 2027",
+        "dateMain": "5",
+        "title": "Golden Harvest Half Marathon",
+        "details": "Sunday, September 5, 2027 · Des Moines",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Oct 2027",
+        "dateMain": "31",
+        "title": "Spooky Sprint",
+        "details": "Sunday, October 31, 2027 · Polk City",
+        "tag": "ARES event"
+      },
+      {
+        "dateTop": "Nov 2027",
+        "dateMain": "21",
+        "title": "Turkey Trails",
+        "details": "Sunday, November 21, 2027 · Des Moines",
+        "tag": "ARES event"
+      }
+    ],
+    "comingSoon": [
+      {
+        "dateTop": "Date",
+        "dateMain": "TBA",
+        "amberDate": true,
+        "title": "Antenna-building class",
+        "details": "Build your own antenna and learn to check it with an SWR meter. **Free to attend, supplies covered** — date to be announced in the Facebook group.",
+        "tag": "Class"
+      }
+    ]
+  }
+}
