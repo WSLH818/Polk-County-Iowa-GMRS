@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="Polk County Iowa GMRS: volunteer GMRS operators in Des Moines and Polk County, Iowa. Iowa GMRS repeaters, Thursday 8 PM net on 462.700 MHz (PL 141.3), and emergency communications." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Polk County Iowa GMRS — GMRS Repeaters in Des Moines, Iowa" />
+<meta property="og:description" content="Volunteer GMRS operators in Des Moines and Polk County, Iowa. Thursday 8 PM net on 462.700 MHz (PL 141.3), repeater list, weather, and emergency communications." />
+<link rel="icon" href="data:," />
+<title>Polk County Iowa GMRS | GMRS Repeaters in Des Moines, Iowa — Thursday Net &amp; Emergency Communications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- Current warning, written into the page. The script at the bottom
+     hides it once it ends (data-baked-ends). The net reminder sits
+     below it in the same sticky stack, so an active weather warning
+     always shows first/on top. -->
+<div class="banner-stack" id="bannerStack">
+<div id="alertBanner" class="alert-banner" role="alert" data-baked-ends="2026-12-24T06:00:00-06:00">
+  <a class="alert-banner-link" href="weather.html" aria-label="Active weather alert for Polk County — go to Weather Conditions">
+    <span class="alert-icon" aria-hidden="true">!</span>
+    <span class="alert-banner-text">
+      <strong id="alertBannerTitle">⚠ Active warning:</strong><span id="alertBannerList"><span class="alert-item">Winter Storm Warning — midnight Tuesday night to Thu, Dec 24, 6:00 AM CT · 3 to 7 inches of snow, up to around 10 inches near I-35 · gusts to 45 mph, visibility under a quarter mile Wednesday</span></span>
+      <span class="alert-banner-cta">Direct all radio traffic to <span class="mono">462.700</span> (PL 141.3) · Tap for weather details →</span>
+    </span>
+  </a>
+</div>
+
+<!-- Net reminder: hidden until the script below finds the visitor's
+     clock (converted to America/Chicago) inside the reminder window —
+     Wednesday 8:00 PM Central through the Thursday 8:00 PM net. -->
+<div id="netBanner" class="net-banner" hidden>
+  <a class="net-banner-link" href="about.html#announcements" aria-label="Net reminder — go to Thursday net details">
+    <span class="net-icon" aria-hidden="true">📻</span>
+    <span class="net-banner-text">
+      <strong>Net reminder:</strong><span id="netBannerText">G.R.E.A.T. net tomorrow (Thursday) 8:00 PM on <span class="mono">462.700 MHz</span> (PL 141.3) — charge your handhelds!</span>
+    </span>
+  </a>
+</div>
+</div>
+<script>
+  /* Net reminder banner, like the weather alert but gold and steady.
+     It pops up 24 hours before the Thursday 8:00 PM Central
+     G.R.E.A.T. net — from Wednesday 8:00 PM Central — stays through
+     the net (until Thursday 9:00 PM Central), then hides until next
+     week. Times are read in America/Chicago no matter where the
+     visitor is, so the window is right everywhere. */
+  (function () {
+    var stack = document.getElementById("bannerStack");
+    var banner = document.getElementById("netBanner");
+    var text = document.getElementById("netBannerText");
+    if (!stack || !banner || !text) return;
+
+    /* Keep --alert-h at the whole stack's height (weather alert +
+       net reminder) so the sticky nav and anchor offsets clear
+       whichever banners are showing. The NWS script at the bottom
+       calls this too whenever it shows or hides the weather banner. */
+    function syncBannerHeight() {
+      document.documentElement.style.setProperty(
+        "--alert-h", stack.offsetHeight + "px");
+    }
+    window.__syncBannerHeight = syncBannerHeight;
+    window.addEventListener("resize", syncBannerHeight);
+
+    /* Which reminder, if any, for a Chicago day-of-week (0=Sun) and
+       minutes since Chicago midnight. Pure, so the window is easy
+       to check: Wed 8 PM -> "tomorrow", Thu before 8 PM -> "tonight",
+       Thu 8-9 PM (the net itself) -> "now", anything else -> hidden. */
+    function netReminderState(dow, mins) {
+      if (dow === 3 && mins >= 20 * 60) return "tomorrow";  /* Wed evening */
+      if (dow === 4 && mins < 20 * 60) return "tonight";    /* Thu daytime */
+      if (dow === 4 && mins < 21 * 60) return "now";        /* Thu net hour */
+      return null;
+    }
+
+    var MESSAGES = {
+      tomorrow: "G.R.E.A.T. net tomorrow (Thursday) 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — charge your handhelds!",
+      tonight: "G.R.E.A.T. net tonight (Thursday) 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — charge your handhelds!",
+      now: "G.R.E.A.T. net is on the air now — tonight 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — check in!"
+    };
+
+    function update() {
+      var state = null;
+      try {
+        var parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Chicago", weekday: "short",
+          hour: "numeric", minute: "numeric", hour12: false
+        }).formatToParts(new Date());
+        var o = {};
+        parts.forEach(function (p) { o[p.type] = p.value; });
+        var dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        var mins = (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10);
+        state = netReminderState(dowMap[o.weekday], mins);
+      } catch (e) {
+        state = null; /* no timezone support: stay hidden, never wrong */
+      }
+      if (state) {
+        text.textContent = MESSAGES[state];
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+      }
+      syncBannerHeight();
+      /* Height can settle after fonts load; re-measure once. */
+      if (window.requestAnimationFrame) requestAnimationFrame(syncBannerHeight);
+    }
+
+    update();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncBannerHeight);
+    }
+    /* Re-check every minute so a page left open pops the reminder up
+       Wednesday at 8 PM, switches to "tonight"/"on the air now", and
+       hides it again after the net — no refresh needed. */
+    setInterval(update, 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) update();
+    });
+  })();
+</script>
+
+<header class="nav is-collapsed" id="siteNav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html" aria-label="Polk County Iowa GMRS — home">
+      <img src="assets/logo.png" alt="" width="44" height="44" />
+      <span style="letter-spacing:0;text-transform:none"><b>POLK COUNTY IOWA G.M.R.S.</b><span class="brand-sub">G.R.E.A.T. · Des Moines metro</span></span>
+    </a>
+    <div class="nav-actions">
+      <!-- Des Moines airport weather pill, next to Log your call. The
+           temperature is written into the page with the time it was
+           taken (Tue, Dec 22, 2026, 8:00 AM CT — 52°F, cloudy at
+           Des Moines International Airport). This is a static page,
+           so it cannot pull a live temperature on its own: once the
+           reading is a few hours old (data-baked-expires) the script
+           below swaps it for a live Central clock and "tap for
+           current temp" instead of showing an old number as if it
+           were current. Tapping always opens the official NWS
+           observations table, Des Moines International Airport row. -->
+      <a class="wx-pill" id="wxPill" href="https://forecast.weather.gov/obslocal.php?warnzone=IAZ060&amp;local_place=2%20Miles%20NNW%20Des%20Moines%20International%20Airport%20IA&amp;zoneid=CST&amp;offset=21600" target="_blank" rel="noopener" data-baked-expires="2026-12-22T10:30:00-06:00" aria-label="Des Moines airport weather — 52 degrees and cloudy as of Tuesday 8:00 AM Central. Tap for the latest official temperature from the National Weather Service.">
+        <span class="wx-pill-icon" aria-hidden="true">🌡️</span>
+        <span class="wx-pill-text">
+          <span class="wx-pill-main" id="wxPillMain">Des Moines airport · <span class="wx-temp">52°F</span> cloudy</span>
+          <span class="wx-pill-sub" id="wxPillSub">Tue 8:00 AM CT · tap for latest</span>
+        </span>
+      </a>
+      <a class="log-call-btn" href="qsl-card.html" aria-label="Log your call — go to the QSL Card log form">📻 Log your call</a>
+      <!-- Call Sign Lookup, right next to the ☰ Menu button. Same FCC
+           ULS lookup linked from the GMRS tab; opens in a new tab so
+           visitors don't lose their place on the site. -->
+      <a class="lookup-btn" href="https://wireless2.fcc.gov/UlsApp/UlsSearch/searchLicense.jsp" target="_blank" rel="noopener" aria-label="Call Sign Lookup — look up a GMRS call sign at the FCC (opens in a new tab)">
+        <span class="lookup-icon" aria-hidden="true">🔍</span>
+        <span class="lookup-text">
+          <span class="lookup-main">Call Sign Lookup</span>
+          <span class="lookup-sub">Look up at the FCC ↗</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navPanel" aria-label="Show or hide the site menu">
+        <span aria-hidden="true">☰</span> Menu
+        <span class="nav-alert-badge" id="navAlertBadge" hidden>⚠ Alert</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </div>
+    <div class="nav-panel" id="navPanel" hidden>
+      <div class="nav-panel-inner">
+    <nav class="nav-links" aria-label="Site">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="index.html#our-impact">Our Impact</a>
+      <a href="about.html">About / Who is Alex</a>
+      <a href="qsl-card.html">QSL Card / Log</a>
+      <a href="gmrs.html">GMRS</a>
+      <a href="antennas-gear.html">Antennas &amp; Gear</a>
+      <a href="ham-radio.html">Ham Radio</a>
+      <a id="weatherTab" class="wx-alert" aria-label="Weather — active weather alert" href="weather.html">Weather</a>
+      <a href="photos.html">Photos</a>
+      <a href="calendar.html">Calendar of Events</a>
+      <a href="great-team.html">G.R.E.A.T. Team</a>
+      <a class="cta" href="contact.html">Contact Us</a>
+    </nav>
+      </div>
+    </div>
+  </div>
+</header>
+<script>
+  /* Collapsible tab menu: starts folded up on every screen size,
+     phones and desktop alike. The ☰ Menu button folds it up or drops it down;
+     picking a tab folds it back up out of the way. The red alert
+     banner above the nav is untouched, and while a weather alert is
+     active the Menu button itself carries a flashing ⚠ Alert badge,
+     so the warning is visible even with the menu folded. */
+  (function () {
+    var nav = document.getElementById("siteNav");
+    var toggle = document.getElementById("navToggle");
+    var panel = document.getElementById("navPanel");
+    var badge = document.getElementById("navAlertBadge");
+    var weatherTab = document.getElementById("weatherTab");
+    if (!nav || !toggle || !panel) return;
+    var hideTimer = null;
+
+    function setCollapsed(collapsed, instant) {
+      toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      if (collapsed) {
+        nav.classList.add("is-collapsed");
+        if (instant) panel.hidden = true;
+        else hideTimer = setTimeout(function () {
+          if (nav.classList.contains("is-collapsed")) panel.hidden = true;
+        }, 400);
+      } else if (panel.hidden && !instant) {
+        panel.hidden = false;
+        /* let the folded state paint first so it animates open */
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { nav.classList.remove("is-collapsed"); });
+        });
+      } else {
+        panel.hidden = false;
+        nav.classList.remove("is-collapsed");
+      }
+    }
+    setCollapsed(true, true);
+
+    toggle.addEventListener("click", function () {
+      setCollapsed(!nav.classList.contains("is-collapsed"));
+    });
+
+    /* Fold the menu up after picking an on-page tab. Fold it
+       instantly, before the browser works out where the tab's
+       section sits — otherwise the closing menu shifts the page
+       and the section heading lands hidden under the banner. */
+    var links = nav.querySelectorAll(".nav-links a");
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener("click", function () { setCollapsed(true, true); });
+    }
+
+    /* Mirror the Weather Conditions tab's flashing alert state. */
+    function syncBadge() {
+      if (badge && weatherTab) badge.hidden = !weatherTab.classList.contains("wx-alert");
+    }
+    syncBadge();
+    if (weatherTab && window.MutationObserver) {
+      new MutationObserver(syncBadge).observe(weatherTab, { attributes: true, attributeFilter: ["class"] });
+    }
+  })();
+</script>
+<script>
+  /* Airport weather pill freshness. While the written-in Des Moines
+     airport reading is fresh it shows as-is (temperature + the time
+     it was taken). Once it passes data-baked-expires, the pill stops
+     showing that old temperature and instead shows the live Central
+     time with "tap for current temp" — the tap opens the official
+     NWS airport observations, so the number a visitor lands on is
+     always the real current one. */
+  (function () {
+    var pill = document.getElementById("wxPill");
+    var main = document.getElementById("wxPillMain");
+    var sub = document.getElementById("wxPillSub");
+    if (!pill || !main || !sub) return;
+    var expires = new Date(pill.getAttribute("data-baked-expires") || "").getTime();
+    var switched = false;
+
+    function centralClock() {
+      try {
+        return new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Chicago", hour: "numeric", minute: "2-digit"
+        }).format(new Date());
+      } catch (e) {
+        return null; /* no timezone support: drop the clock, keep the tap */
+      }
+    }
+
+    function update() {
+      if (!isNaN(expires) && Date.now() < expires) return; /* still fresh */
+      if (!switched) {
+        switched = true;
+        main.textContent = "Des Moines airport weather";
+        pill.setAttribute("aria-label",
+          "Des Moines airport weather — tap for the current official " +
+          "temperature from the National Weather Service.");
+      }
+      var clock = centralClock();
+      sub.textContent = clock
+        ? "Now " + clock + " CT · tap for current temp"
+        : "Tap for current temp";
+    }
+
+    update();
+    /* Re-check every 30 seconds so a page left open drops the old
+       temperature on time and the clock stays right. */
+    setInterval(update, 30 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) update();
+    });
+  })();
+</script>
+
+<main id="top">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <span class="kicker"><span class="dot" aria-hidden="true"></span> Volunteer radio group · Polk County, Iowa</span>
+        <h1>Polk County Iowa <span class="thin">G.M.R.S.</span></h1>
+        <p class="lede">Home of <strong>G.R.E.A.T. — the GMRS Responders Emergency Action Team.</strong>
+          We're volunteer GMRS operators in Des Moines and Polk County, Iowa, bridging
+          ham radio and GMRS and helping our neighbors stay connected when it matters
+          most — with Iowa GMRS repeaters, a Thursday night net, and emergency
+          communications support for our community. Not a club, no dues — just people
+          who show up.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-amber" href="https://facebook.com/groups/1989930421866080/" target="_blank" rel="noopener">Join the Facebook group</a>
+          <a class="btn btn-ghost" href="about.html#announcements">Thursday net details</a>
+        </div>
+      </div>
+      <div class="hero-logo">
+        <span class="ring" aria-hidden="true"></span>
+        <span class="ring r2" aria-hidden="true"></span>
+        <img src="assets/logo.png" alt="Polk County Iowa G.M.R.S. logo — a radio tower sending out signal waves" width="812" height="812" />
+      </div>
+    </div>
+  </div>
+
+  <div class="strip" aria-label="Weekly net summary">
+    <div class="wrap strip-in">
+      <span>Weekly net</span><span class="sep" aria-hidden="true">·</span>
+      <span>Thursdays 8:00 PM</span><span class="sep" aria-hidden="true">·</span>
+      <span class="mono">462.700 MHz</span><span class="sep" aria-hidden="true">·</span>
+      <span class="mono">PL 141.3</span>
+    </div>
+  </div>
+
+  <!-- OUR IMPACT -->
+  <section id="our-impact" class="impact-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Our impact</span>
+        <h2>When phones fail and sirens sound, Polk County still has a voice</h2>
+      </div>
+      <div class="impact-statement">
+        <p><strong>Polk County Iowa G.M.R.S.</strong> and our <strong>G.R.E.A.T. team</strong>
+           are local volunteers who keep communications working when it matters most —
+           standing by as <strong>second call behind Polk County ARES</strong>, validating
+           outdoor warning sirens every month with <strong>Polk County Emergency
+           Management</strong>, monitoring severe weather on
+           <span class="mono">462.700 MHz</span>, and lending radios and gear so new
+           operators and event teams can get on the air.</p>
+        <p>We're the <strong>bridge between ham radio and GMRS</strong>, bringing both
+           communities together so no neighborhood in Polk County is ever out of reach.</p>
+      </div>
+      <div class="rows">
+        <div class="row">
+          <span class="num">01</span>
+          <h3>Second call behind ARES</h3>
+          <p>We support <strong>Polk County ARES</strong> (Amateur Radio Emergency Service)
+             as the <strong>second call — ARES first, GMRS second</strong> — adding more
+             operators and more coverage for public-service events and emergencies. Want
+             to help at an event? See the <a href="calendar.html">ARES race calendar</a>
+             below, then
+             <a href="https://dmraa.com/ares" target="_blank" rel="noopener">sign up through Polk County ARES</a> —
+             and in the <strong>notes/comments</strong> section of the sign-up form, put
+             that you are a <strong>GMRS radio operator looking to help out with their
+             events</strong>.</p>
+        </div>
+        <div class="row">
+          <span class="num">02</span>
+          <h3>Monthly siren validation</h3>
+          <p>Every month, volunteers spread out across the county as listening posts to
+             validate Polk County's <strong>outdoor warning sirens</strong> with
+             <strong>Polk County Emergency Management</strong>, reporting back by radio so
+             siren problems get found before severe weather does.</p>
+        </div>
+        <div class="row">
+          <span class="num">03</span>
+          <h3>Severe-weather monitoring</h3>
+          <p>When weather turns serious, we monitor conditions and keep radio traffic on
+             one repeater — <strong class="mono">462.700 MHz</strong>,
+             <strong class="mono">PL 141.3</strong> — so reports stay clear and help stays
+             coordinated. Daily forecasts and National Weather Service watches, warnings,
+             and advisories for Polk County are posted to our
+             <a href="https://facebook.com/groups/1989930421866080/" target="_blank" rel="noopener">Facebook group</a>.</p>
+        </div>
+        <div class="row">
+          <span class="num">04</span>
+          <h3>Radios in more hands</h3>
+          <p>A missing radio shouldn't keep anyone off the air. We keep
+             <strong><a href="antennas-gear.html#loaner-equipment">loaner radios and gear</a></strong>
+             available for events and exercises, and pass
+             <strong><a href="antennas-gear.html#donation-radios">donated starter radios</a></strong> on to
+             new operators getting their first station together.</p>
+        </div>
+        <div class="row">
+          <span class="num">05</span>
+          <h3>Practiced every week</h3>
+          <p>Operators stay ready by using their radios. Our <strong>weekly net meets
+             every Thursday at 8:00 PM</strong> on the
+             <strong class="mono">462.700 MHz</strong> repeater
+             (<strong class="mono">PL 141.3</strong>) — the same repeater we use for siren
+             validation and weather events. New to GMRS? Listen in first, then check in
+             with your call sign.</p>
+        </div>
+        <div class="row">
+          <span class="num">06</span>
+          <h3>Emergency comms trailer</h3>
+          <p>We've teamed up with the <strong>Polk County ARES</strong> group and have
+             <strong>radios in their trailer</strong> with the proper equipment to run
+             at a moment's notice. We also keep a <strong>portable repeater</strong>
+             kit ready to set up where coverage is needed — so communications can go
+             where the need is, not just where the repeaters are. Meet the team behind
+             it in the <a href="great-team.html">G.R.E.A.T. Team</a> section.</p>
+        </div>
+      </div>
+
+      <details class="full-statement">
+        <summary>
+          <span>
+            <span class="fs-title">Read our full impact statement</span>
+            <span class="fs-sub">Our mission, our partnerships, and our commitment to Polk County — tap to open, tap again to close.</span>
+          </span>
+          <span class="fs-chev" aria-hidden="true">⌄</span>
+        </summary>
+        <div class="full-statement-body">
+          <span class="fs-kicker">Polk County Iowa GMRS</span>
+          <h3>Community Impact &amp; Emergency Communications Impact Statement</h3>
+          <dl class="fs-meta">
+            <div><dt>Organization</dt><dd>Polk County Iowa GMRS</dd></div>
+            <div><dt>Service area</dt><dd>Polk County, Iowa, and surrounding communities</dd></div>
+            <div><dt>Website</dt><dd><a href="https://www.polkcountyiowagmrs.org">www.polkcountyiowagmrs.org</a></dd></div>
+            <div><dt>Contact</dt><dd><a href="mailto:PolkCountyIowaGMRS@gmail.com">PolkCountyIowaGMRS@gmail.com</a></dd></div>
+          </dl>
+
+          <h4>Our Mission</h4>
+          <p>Polk County Iowa GMRS was established with a simple mission: <strong>to bring
+             radio operators together, strengthen community communications, promote
+             emergency preparedness, and create opportunities for people to participate in
+             public service through radio communications.</strong></p>
+          <p>We believe GMRS can be more than a hobby. With the right organization,
+             education, coordination, and community involvement, it can become a valuable
+             supplemental communications resource during emergencies, severe weather,
+             community events, and other situations where reliable communication matters.</p>
+          <p>Our organization is built around accessibility, cooperation, education, and
+             service. We are not focused on memberships, dues, or gatekeeping. We want to
+             make radio communications welcoming to everyone, from someone purchasing
+             their first handheld radio to experienced operators interested in emergency
+             communications.</p>
+
+          <h4>Emergency Communications &amp; Public Preparedness</h4>
+          <p>One of our primary goals is to develop a stronger network of GMRS operators
+             throughout Polk County.</p>
+          <p>Through education, repeater coordination, organized radio nets, and emergency
+             communications planning, we aim to improve local radio awareness and encourage
+             operators to become better prepared.</p>
+          <p><strong>Potential areas of support include:</strong></p>
+          <ul>
+            <li>Supplemental communications during severe weather and other emergencies.</li>
+            <li>Community-based radio communications and information sharing.</li>
+            <li>Supporting organized emergency preparedness exercises.</li>
+            <li>Developing volunteer communications capabilities.</li>
+            <li>Helping establish communications between participating operators and designated coordination points.</li>
+            <li>Encouraging radio operators to maintain working equipment and understand proper radio procedures.</li>
+          </ul>
+          <p>GMRS is not intended to replace public safety radio systems, professional
+             emergency communications, or established emergency management operations.
+             Instead, our goal is to develop a supplemental resource that can operate in
+             coordination with authorized organizations when appropriate.</p>
+
+          <h4>Partnership With Polk County ARES &amp; Emergency Management</h4>
+          <p>We recognize the importance of working alongside established emergency
+             communications organizations.</p>
+          <p>Polk County Iowa GMRS is interested in developing a cooperative relationship
+             with <strong>Polk County ARES</strong> and <strong>Polk County Emergency
+             Management</strong>.</p>
+          <p>By working together, we believe there are opportunities to introduce more
+             people to emergency communications, provide additional training opportunities,
+             and develop a better understanding of how GMRS operators may support community
+             preparedness efforts.</p>
+          <p>We also see value in joint educational opportunities, antenna-building
+             workshops, radio demonstrations, emergency exercises, and other activities
+             that strengthen communications knowledge throughout the county.</p>
+
+          <h4>Community Engagement &amp; Education</h4>
+          <p>A strong communications network starts with educated operators.</p>
+          <p>We are committed to providing opportunities for people to learn about radio
+             communications in a welcoming environment.</p>
+          <p><strong>Our community initiatives include:</strong></p>
+          <ul>
+            <li>Weekly GMRS radio nets.</li>
+            <li>Radio operating education and demonstrations.</li>
+            <li>Antenna-building workshops.</li>
+            <li>Radio programming assistance.</li>
+            <li>Repeater awareness and coordination.</li>
+            <li>Emergency preparedness discussions.</li>
+            <li>Opportunities to learn about amateur radio and ARES.</li>
+          </ul>
+          <p>We want to remove the barriers that prevent people from getting involved in
+             radio communications.</p>
+
+          <h4>Building a Stronger Local Radio Network</h4>
+          <p>As GMRS participation continues to grow, coordination becomes increasingly
+             important.</p>
+          <p>Polk County Iowa GMRS promotes responsible repeater use, frequency awareness,
+             cooperation between repeater owners, and open communication among local
+             operators.</p>
+          <p>We also recognize the importance of identifying communication resources that
+             could potentially be made available for emergency preparedness purposes
+             through appropriate agreements and coordination.</p>
+          <p><strong>A stronger, better-informed radio community benefits everyone.</strong></p>
+
+          <h4>Our Long-Term Vision</h4>
+          <p>Our long-term vision is to establish a recognizable and dependable community
+             of trained, responsible, and engaged GMRS operators throughout Polk County.</p>
+          <p>We want to continue developing relationships with local organizations,
+             expanding educational opportunities, improving radio infrastructure awareness,
+             and identifying ways GMRS can contribute to the county's overall emergency
+             preparedness efforts.</p>
+          <p>We believe that even a small group of prepared radio operators can make a
+             meaningful difference when communication becomes difficult.</p>
+
+          <h4>Our Commitment to Polk County</h4>
+          <p>Polk County Iowa GMRS is committed to community involvement, responsible radio
+             operations, education, cooperation, and public service.</p>
+          <p>We are building something that is bigger than a radio group.</p>
+          <p>We are building a community of people who believe in being prepared, helping
+             others, sharing knowledge, and making communications accessible to everyone.</p>
+          <p><strong>Our goal is simple:</strong> Build the network before it is needed,
+             educate the operators before an emergency happens, and create partnerships
+             that make our community stronger.</p>
+
+          <div class="fs-closing">
+            <b>Polk County Iowa GMRS</b>
+            <span>Connecting Our Community, One Transmission at a Time.</span>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+
+  <!-- EXPLORE THE SITE (new on the multi-page build) -->
+  <section id="explore" class="group-hub">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Explore the site</span>
+        <h2>Find your way around</h2>
+        <p>Everything that used to be on one long page now has its own page. Pick a topic.</p>
+      </div>
+      <nav class="group-links" aria-label="Site pages">
+        <a class="group-link" href="about.html"><span><strong>About / Who is Alex</strong><small>Alex's radio story, why the group started, and what's on this week.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="qsl-card.html"><span><strong>QSL Card / Log</strong><small>Log a contact and send it to the team, plus end-of-net control notes.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="gmrs.html"><span><strong>GMRS</strong><small>All eight repeater pairs, the rules, and digital modes.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="antennas-gear.html"><span><strong>Antennas &amp; Gear</strong><small>DIY antennas, equipment we like, donation radios, and loaner gear.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="ham-radio.html"><span><strong>Ham Radio &amp; Meshtastic</strong><small>Polk County ARES, local clubs, license testing, and off-grid messaging.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="weather.html"><span><strong>Weather</strong><small>Alerts, live Doppler radar, weather links, and NOAA Weather Radio.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="photos.html"><span><strong>Photos</strong><small>On the air and out in the county.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="calendar.html"><span><strong>Calendar of Events</strong><small>Weekly net, siren validation, and ARES public-service events.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="great-team.html"><span><strong>G.R.E.A.T. Team</strong><small>The GMRS Responders Emergency Action Team, and how to get involved.</small></span><span class="go" aria-hidden="true">→</span></a>
+        <a class="group-link" href="contact.html"><span><strong>Contact Us</strong><small>Send the team a message — no dues, no club.</small></span><span class="go" aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </section>
+
+
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="" width="52" height="52" />
+      <div>
+        <b>POLK COUNTY IOWA G.M.R.S.</b>
+        <span>G.R.E.A.T. — GMRS Responders Emergency Action Team</span>
+      </div>
+    </div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="index.html#our-impact">Our Impact</a>
+      <a href="about.html">About / Who is Alex</a>
+      <a href="qsl-card.html">QSL Card / Log</a>
+      <a href="gmrs.html">GMRS</a>
+      <a href="antennas-gear.html">Antennas &amp; Gear</a>
+      <a href="ham-radio.html">Ham Radio</a>
+      <a href="weather.html">Weather</a>
+      <a href="photos.html">Photos</a>
+      <a href="calendar.html">Calendar of Events</a>
+      <a href="great-team.html">G.R.E.A.T. Team</a>
+      <a class="cta" href="contact.html">Contact Us</a>
+    </nav>
+    <p class="foot-note">Polk County Iowa GMRS — GMRS operators in Des Moines and Polk County, Iowa.
+       Weekly net Thursdays 8:00 PM · <span class="mono">462.700 MHz</span> ·
+       <span class="mono">PL 141.3</span> · For weather events, direct all radio traffic to the
+       <span class="mono">462.700</span> repeater. 73 from Polk County, Iowa.</p>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+<script>
+  /* Old single-page links (e.g. .../#frequencies) still land on the
+     right page of the multi-page site. */
+  (function () {
+    var map = {"announcements": "about.html", "ares": "calendar.html", "calendar": "calendar.html", "contact": "contact.html", "diy-antenna": "antennas-gear.html", "donation-radios": "antennas-gear.html", "doppler": "weather.html", "equipment": "antennas-gear.html", "explore": "index.html", "frequencies": "gmrs.html", "get-noaa": "weather.html", "gmrs": "gmrs.html", "gmrs-rules": "gmrs.html", "great-team": "great-team.html", "ham-radio": "ham-radio.html", "loaner-equipment": "antennas-gear.html", "meshtastic": "ham-radio.html", "net-control-notes": "qsl-card.html", "our-impact": "index.html", "photos": "photos.html", "qsl-card": "qsl-card.html", "simple-dipole": "antennas-gear.html", "top": "index.html", "weather": "weather.html", "weather-links": "weather.html", "who-is-alex": "about.html"};
+    var h = (location.hash || "").replace(/^#/, "");
+    if (!h || !map[h]) return;
+    var page = map[h];
+    if (page === "index.html") return;
+    var keep = (h === page.replace(/\.html$/, ""));
+    location.replace(page + (keep ? "" : "#" + h));
+  })();
+  window.addEventListener("hashchange", function () {
+    var map = {"announcements": "about.html", "ares": "calendar.html", "calendar": "calendar.html", "contact": "contact.html", "diy-antenna": "antennas-gear.html", "donation-radios": "antennas-gear.html", "doppler": "weather.html", "equipment": "antennas-gear.html", "explore": "index.html", "frequencies": "gmrs.html", "get-noaa": "weather.html", "gmrs": "gmrs.html", "gmrs-rules": "gmrs.html", "great-team": "great-team.html", "ham-radio": "ham-radio.html", "loaner-equipment": "antennas-gear.html", "meshtastic": "ham-radio.html", "net-control-notes": "qsl-card.html", "our-impact": "index.html", "photos": "photos.html", "qsl-card": "qsl-card.html", "simple-dipole": "antennas-gear.html", "top": "index.html", "weather": "weather.html", "weather-links": "weather.html", "who-is-alex": "about.html"};
+    var h = (location.hash || "").replace(/^#/, "");
+    if (!h || !map[h] || map[h] === "index.html") return;
+    var keep = (h === map[h].replace(/\.html$/, ""));
+    location.replace(map[h] + (keep ? "" : "#" + h));
+  });
+</script>
+</body>
+</html>

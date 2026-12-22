@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="The G.R.E.A.T. team — GMRS Responders Emergency Action Team." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Polk County Iowa GMRS — GMRS Repeaters in Des Moines, Iowa" />
+<meta property="og:description" content="Volunteer GMRS operators in Des Moines and Polk County, Iowa. Thursday 8 PM net on 462.700 MHz (PL 141.3), repeater list, weather, and emergency communications." />
+<link rel="icon" href="data:," />
+<title>G.R.E.A.T. Team | Polk County Iowa GMRS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- Current warning, written into the page. The script at the bottom
+     hides it once it ends (data-baked-ends). The net reminder sits
+     below it in the same sticky stack, so an active weather warning
+     always shows first/on top. -->
+<div class="banner-stack" id="bannerStack">
+<div id="alertBanner" class="alert-banner" role="alert" data-baked-ends="2026-12-24T06:00:00-06:00">
+  <a class="alert-banner-link" href="weather.html" aria-label="Active weather alert for Polk County — go to Weather Conditions">
+    <span class="alert-icon" aria-hidden="true">!</span>
+    <span class="alert-banner-text">
+      <strong id="alertBannerTitle">⚠ Active warning:</strong><span id="alertBannerList"><span class="alert-item">Winter Storm Warning — midnight Tuesday night to Thu, Dec 24, 6:00 AM CT · 3 to 7 inches of snow, up to around 10 inches near I-35 · gusts to 45 mph, visibility under a quarter mile Wednesday</span></span>
+      <span class="alert-banner-cta">Direct all radio traffic to <span class="mono">462.700</span> (PL 141.3) · Tap for weather details →</span>
+    </span>
+  </a>
+</div>
+
+<!-- Net reminder: hidden until the script below finds the visitor's
+     clock (converted to America/Chicago) inside the reminder window —
+     Wednesday 8:00 PM Central through the Thursday 8:00 PM net. -->
+<div id="netBanner" class="net-banner" hidden>
+  <a class="net-banner-link" href="about.html#announcements" aria-label="Net reminder — go to Thursday net details">
+    <span class="net-icon" aria-hidden="true">📻</span>
+    <span class="net-banner-text">
+      <strong>Net reminder:</strong><span id="netBannerText">G.R.E.A.T. net tomorrow (Thursday) 8:00 PM on <span class="mono">462.700 MHz</span> (PL 141.3) — charge your handhelds!</span>
+    </span>
+  </a>
+</div>
+</div>
+<script>
+  /* Net reminder banner, like the weather alert but gold and steady.
+     It pops up 24 hours before the Thursday 8:00 PM Central
+     G.R.E.A.T. net — from Wednesday 8:00 PM Central — stays through
+     the net (until Thursday 9:00 PM Central), then hides until next
+     week. Times are read in America/Chicago no matter where the
+     visitor is, so the window is right everywhere. */
+  (function () {
+    var stack = document.getElementById("bannerStack");
+    var banner = document.getElementById("netBanner");
+    var text = document.getElementById("netBannerText");
+    if (!stack || !banner || !text) return;
+
+    /* Keep --alert-h at the whole stack's height (weather alert +
+       net reminder) so the sticky nav and anchor offsets clear
+       whichever banners are showing. The NWS script at the bottom
+       calls this too whenever it shows or hides the weather banner. */
+    function syncBannerHeight() {
+      document.documentElement.style.setProperty(
+        "--alert-h", stack.offsetHeight + "px");
+    }
+    window.__syncBannerHeight = syncBannerHeight;
+    window.addEventListener("resize", syncBannerHeight);
+
+    /* Which reminder, if any, for a Chicago day-of-week (0=Sun) and
+       minutes since Chicago midnight. Pure, so the window is easy
+       to check: Wed 8 PM -> "tomorrow", Thu before 8 PM -> "tonight",
+       Thu 8-9 PM (the net itself) -> "now", anything else -> hidden. */
+    function netReminderState(dow, mins) {
+      if (dow === 3 && mins >= 20 * 60) return "tomorrow";  /* Wed evening */
+      if (dow === 4 && mins < 20 * 60) return "tonight";    /* Thu daytime */
+      if (dow === 4 && mins < 21 * 60) return "now";        /* Thu net hour */
+      return null;
+    }
+
+    var MESSAGES = {
+      tomorrow: "G.R.E.A.T. net tomorrow (Thursday) 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — charge your handhelds!",
+      tonight: "G.R.E.A.T. net tonight (Thursday) 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — charge your handhelds!",
+      now: "G.R.E.A.T. net is on the air now — tonight 8:00 PM on " +
+        "462.700 MHz (PL 141.3) — check in!"
+    };
+
+    function update() {
+      var state = null;
+      try {
+        var parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Chicago", weekday: "short",
+          hour: "numeric", minute: "numeric", hour12: false
+        }).formatToParts(new Date());
+        var o = {};
+        parts.forEach(function (p) { o[p.type] = p.value; });
+        var dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        var mins = (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10);
+        state = netReminderState(dowMap[o.weekday], mins);
+      } catch (e) {
+        state = null; /* no timezone support: stay hidden, never wrong */
+      }
+      if (state) {
+        text.textContent = MESSAGES[state];
+        banner.hidden = false;
+      } else {
+        banner.hidden = true;
+      }
+      syncBannerHeight();
+      /* Height can settle after fonts load; re-measure once. */
+      if (window.requestAnimationFrame) requestAnimationFrame(syncBannerHeight);
+    }
+
+    update();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncBannerHeight);
+    }
+    /* Re-check every minute so a page left open pops the reminder up
+       Wednesday at 8 PM, switches to "tonight"/"on the air now", and
+       hides it again after the net — no refresh needed. */
+    setInterval(update, 60 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) update();
+    });
+  })();
+</script>
+
+<header class="nav is-collapsed" id="siteNav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html" aria-label="Polk County Iowa GMRS — home">
+      <img src="assets/logo.png" alt="" width="44" height="44" />
+      <span style="letter-spacing:0;text-transform:none"><b>POLK COUNTY IOWA G.M.R.S.</b><span class="brand-sub">G.R.E.A.T. · Des Moines metro</span></span>
+    </a>
+    <div class="nav-actions">
+      <!-- Des Moines airport weather pill, next to Log your call. The
+           temperature is written into the page with the time it was
+           taken (Tue, Dec 22, 2026, 8:00 AM CT — 52°F, cloudy at
+           Des Moines International Airport). This is a static page,
+           so it cannot pull a live temperature on its own: once the
+           reading is a few hours old (data-baked-expires) the script
+           below swaps it for a live Central clock and "tap for
+           current temp" instead of showing an old number as if it
+           were current. Tapping always opens the official NWS
+           observations table, Des Moines International Airport row. -->
+      <a class="wx-pill" id="wxPill" href="https://forecast.weather.gov/obslocal.php?warnzone=IAZ060&amp;local_place=2%20Miles%20NNW%20Des%20Moines%20International%20Airport%20IA&amp;zoneid=CST&amp;offset=21600" target="_blank" rel="noopener" data-baked-expires="2026-12-22T10:30:00-06:00" aria-label="Des Moines airport weather — 52 degrees and cloudy as of Tuesday 8:00 AM Central. Tap for the latest official temperature from the National Weather Service.">
+        <span class="wx-pill-icon" aria-hidden="true">🌡️</span>
+        <span class="wx-pill-text">
+          <span class="wx-pill-main" id="wxPillMain">Des Moines airport · <span class="wx-temp">52°F</span> cloudy</span>
+          <span class="wx-pill-sub" id="wxPillSub">Tue 8:00 AM CT · tap for latest</span>
+        </span>
+      </a>
+      <a class="log-call-btn" href="qsl-card.html" aria-label="Log your call — go to the QSL Card log form">📻 Log your call</a>
+      <!-- Call Sign Lookup, right next to the ☰ Menu button. Same FCC
+           ULS lookup linked from the GMRS tab; opens in a new tab so
+           visitors don't lose their place on the site. -->
+      <a class="lookup-btn" href="https://wireless2.fcc.gov/UlsApp/UlsSearch/searchLicense.jsp" target="_blank" rel="noopener" aria-label="Call Sign Lookup — look up a GMRS call sign at the FCC (opens in a new tab)">
+        <span class="lookup-icon" aria-hidden="true">🔍</span>
+        <span class="lookup-text">
+          <span class="lookup-main">Call Sign Lookup</span>
+          <span class="lookup-sub">Look up at the FCC ↗</span>
+        </span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navPanel" aria-label="Show or hide the site menu">
+        <span aria-hidden="true">☰</span> Menu
+        <span class="nav-alert-badge" id="navAlertBadge" hidden>⚠ Alert</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+    </div>
+    <div class="nav-panel" id="navPanel" hidden>
+      <div class="nav-panel-inner">
+    <nav class="nav-links" aria-label="Site">
+      <a href="index.html">Home</a>
+      <a href="index.html#our-impact">Our Impact</a>
+      <a href="about.html">About / Who is Alex</a>
+      <a href="qsl-card.html">QSL Card / Log</a>
+      <a href="gmrs.html">GMRS</a>
+      <a href="antennas-gear.html">Antennas &amp; Gear</a>
+      <a href="ham-radio.html">Ham Radio</a>
+      <a id="weatherTab" class="wx-alert" aria-label="Weather — active weather alert" href="weather.html">Weather</a>
+      <a href="photos.html">Photos</a>
+      <a href="calendar.html">Calendar of Events</a>
+      <a href="great-team.html" aria-current="page">G.R.E.A.T. Team</a>
+      <a class="cta" href="contact.html">Contact Us</a>
+    </nav>
+      </div>
+    </div>
+  </div>
+</header>
+<script>
+  /* Collapsible tab menu: starts folded up on every screen size,
+     phones and desktop alike. The ☰ Menu button folds it up or drops it down;
+     picking a tab folds it back up out of the way. The red alert
+     banner above the nav is untouched, and while a weather alert is
+     active the Menu button itself carries a flashing ⚠ Alert badge,
+     so the warning is visible even with the menu folded. */
+  (function () {
+    var nav = document.getElementById("siteNav");
+    var toggle = document.getElementById("navToggle");
+    var panel = document.getElementById("navPanel");
+    var badge = document.getElementById("navAlertBadge");
+    var weatherTab = document.getElementById("weatherTab");
+    if (!nav || !toggle || !panel) return;
+    var hideTimer = null;
+
+    function setCollapsed(collapsed, instant) {
+      toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      if (collapsed) {
+        nav.classList.add("is-collapsed");
+        if (instant) panel.hidden = true;
+        else hideTimer = setTimeout(function () {
+          if (nav.classList.contains("is-collapsed")) panel.hidden = true;
+        }, 400);
+      } else if (panel.hidden && !instant) {
+        panel.hidden = false;
+        /* let the folded state paint first so it animates open */
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { nav.classList.remove("is-collapsed"); });
+        });
+      } else {
+        panel.hidden = false;
+        nav.classList.remove("is-collapsed");
+      }
+    }
+    setCollapsed(true, true);
+
+    toggle.addEventListener("click", function () {
+      setCollapsed(!nav.classList.contains("is-collapsed"));
+    });
+
+    /* Fold the menu up after picking an on-page tab. Fold it
+       instantly, before the browser works out where the tab's
+       section sits — otherwise the closing menu shifts the page
+       and the section heading lands hidden under the banner. */
+    var links = nav.querySelectorAll(".nav-links a");
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener("click", function () { setCollapsed(true, true); });
+    }
+
+    /* Mirror the Weather Conditions tab's flashing alert state. */
+    function syncBadge() {
+      if (badge && weatherTab) badge.hidden = !weatherTab.classList.contains("wx-alert");
+    }
+    syncBadge();
+    if (weatherTab && window.MutationObserver) {
+      new MutationObserver(syncBadge).observe(weatherTab, { attributes: true, attributeFilter: ["class"] });
+    }
+  })();
+</script>
+<script>
+  /* Airport weather pill freshness. While the written-in Des Moines
+     airport reading is fresh it shows as-is (temperature + the time
+     it was taken). Once it passes data-baked-expires, the pill stops
+     showing that old temperature and instead shows the live Central
+     time with "tap for current temp" — the tap opens the official
+     NWS airport observations, so the number a visitor lands on is
+     always the real current one. */
+  (function () {
+    var pill = document.getElementById("wxPill");
+    var main = document.getElementById("wxPillMain");
+    var sub = document.getElementById("wxPillSub");
+    if (!pill || !main || !sub) return;
+    var expires = new Date(pill.getAttribute("data-baked-expires") || "").getTime();
+    var switched = false;
+
+    function centralClock() {
+      try {
+        return new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Chicago", hour: "numeric", minute: "2-digit"
+        }).format(new Date());
+      } catch (e) {
+        return null; /* no timezone support: drop the clock, keep the tap */
+      }
+    }
+
+    function update() {
+      if (!isNaN(expires) && Date.now() < expires) return; /* still fresh */
+      if (!switched) {
+        switched = true;
+        main.textContent = "Des Moines airport weather";
+        pill.setAttribute("aria-label",
+          "Des Moines airport weather — tap for the current official " +
+          "temperature from the National Weather Service.");
+      }
+      var clock = centralClock();
+      sub.textContent = clock
+        ? "Now " + clock + " CT · tap for current temp"
+        : "Tap for current temp";
+    }
+
+    update();
+    /* Re-check every 30 seconds so a page left open drops the old
+       temperature on time and the clock stays right. */
+    setInterval(update, 30 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) update();
+    });
+  })();
+</script>
+
+<main id="top">
+
+  <div class="hero page-hero">
+    <div class="wrap">
+      <div>
+        <span class="kicker"><span class="dot" aria-hidden="true"></span> Polk County Iowa G.M.R.S.</span>
+        <h1>G.R.E.A.T. Team</h1>
+      </div>
+    </div>
+  </div>
+
+  <!-- G.R.E.A.T. TEAM -->
+  <section id="great-team" class="great-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">G.R.E.A.T. Team</span>
+        <h2>The G.R.E.A.T. team</h2>
+        <p><strong>G.R.E.A.T.</strong> is the volunteer emergency communications team of
+           Polk County Iowa GMRS — the operators who step up when the county needs
+           extra radios on the air. We're a <strong>volunteer group, not a club, and
+           there are no dues</strong>: just neighbors with radios, ready to help.</p>
+      </div>
+
+      <ul class="acronym" aria-label="What G.R.E.A.T. stands for">
+        <li><b aria-hidden="true">G</b><span>GMRS</span></li>
+        <li><b aria-hidden="true">R</b><span>Responders</span></li>
+        <li><b aria-hidden="true">E</b><span>Emergency</span></li>
+        <li><b aria-hidden="true">A</b><span>Action</span></li>
+        <li><b aria-hidden="true">T</b><span>Team</span></li>
+      </ul>
+
+      <div class="great-grid">
+        <div>
+          <h3>What the team does</h3>
+          <ul class="great-list">
+            <li>
+              <b>Monthly siren validation</b>
+              <span>Every month, team members spread out across the county as listening
+                posts to validate Polk County's outdoor warning sirens with
+                <strong>Polk County Emergency Management</strong> — reporting back by
+                radio so siren problems get found before severe weather does.</span>
+            </li>
+            <li>
+              <b>Severe weather monitoring</b>
+              <span>When storms threaten, the team monitors conditions and reports what
+                we're seeing, with all weather-event traffic on the
+                <strong class="mono">462.700</strong> repeater
+                (<strong class="mono">PL 141.3</strong>) so reports stay clear and
+                coordinated.</span>
+            </li>
+            <li>
+              <b>Backing up Polk County ARES</b>
+              <span>We support <strong>Polk County ARES</strong> as the
+                <strong>second call</strong> — ARES is first call, GMRS is second —
+                adding more operators and more coverage when an event or emergency
+                needs them.</span>
+            </li>
+            <li>
+              <b>Public-service event communications</b>
+              <span>Team members help provide radio communications at races and other
+                public-service events around the county — real experience, and a real
+                help to the community. See the
+                <a href="calendar.html">calendar of events</a> for what's coming up.</span>
+            </li>
+            <li>
+              <b>Emergency comms gear, ready to roll</b>
+              <span>We've teamed up with the <strong>Polk County ARES</strong> group
+                and have <strong>radios in their trailer</strong> with the proper
+                equipment to run at a moment's notice. The team also keeps a
+                <strong>portable repeater</strong> kit ready to set up where coverage
+                is needed — so communications can go where the need is, not just
+                where the repeaters are.</span>
+            </li>
+            <li>
+              <b>Bridging ham radio &amp; GMRS</b>
+              <span>GMRS is where a lot of people get their start in radio. The team
+                brings <strong>GMRS and ham operators together</strong> — same mission,
+                same community, more radios ready when they're needed.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="join-panel">
+          <span class="rc-label">Join the team</span>
+          <h3>How to get involved</h3>
+          <p>No dues and no club membership — if you're willing to show up and help,
+             there's a place for you on the team.</p>
+          <ol class="join-steps">
+            <li><span class="n">01</span><div>
+              <b>Get your GMRS license</b>
+              <span>A GMRS license covers you and your family, and it's your ticket to
+                transmit on the repeater.</span></div></li>
+            <li><span class="n">02</span><div>
+              <b>Check in to the Thursday net</b>
+              <span>Join us <strong>Thursdays at 8:00 PM</strong> on
+                <strong class="mono">462.700 MHz</strong>
+                (<strong class="mono">PL 141.3</strong>) and introduce yourself —
+                that's where the team gathers every week.</span></div></li>
+            <li><span class="n">03</span><div>
+              <b>Say you want to help</b>
+              <span>Email the team at
+                <strong>polkcountyiowagmrs@gmail.com</strong> and tell us you're
+                interested in volunteering with G.R.E.A.T.</span></div></li>
+            <li><span class="n">04</span><div>
+              <b>Join the Facebook group</b>
+              <span>Siren-test sign-ups, event news, and weather updates are posted in
+                the <strong>Polk County Iowa G.M.R.S</strong> Facebook group.</span></div></li>
+          </ol>
+          <div class="join-btns">
+            <a class="btn btn-amber" href="mailto:polkcountyiowagmrs@gmail.com?subject=Joining%20the%20G.R.E.A.T.%20team" target="_blank" rel="noopener">Email the team</a>
+            <a class="btn btn-ghost" href="https://facebook.com/groups/1989930421866080/" target="_blank" rel="noopener">Join the Facebook group</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="" width="52" height="52" />
+      <div>
+        <b>POLK COUNTY IOWA G.M.R.S.</b>
+        <span>G.R.E.A.T. — GMRS Responders Emergency Action Team</span>
+      </div>
+    </div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="index.html#our-impact">Our Impact</a>
+      <a href="about.html">About / Who is Alex</a>
+      <a href="qsl-card.html">QSL Card / Log</a>
+      <a href="gmrs.html">GMRS</a>
+      <a href="antennas-gear.html">Antennas &amp; Gear</a>
+      <a href="ham-radio.html">Ham Radio</a>
+      <a href="weather.html">Weather</a>
+      <a href="photos.html">Photos</a>
+      <a href="calendar.html">Calendar of Events</a>
+      <a href="great-team.html" aria-current="page">G.R.E.A.T. Team</a>
+      <a class="cta" href="contact.html">Contact Us</a>
+    </nav>
+    <p class="foot-note">Polk County Iowa GMRS — GMRS operators in Des Moines and Polk County, Iowa.
+       Weekly net Thursdays 8:00 PM · <span class="mono">462.700 MHz</span> ·
+       <span class="mono">PL 141.3</span> · For weather events, direct all radio traffic to the
+       <span class="mono">462.700</span> repeater. 73 from Polk County, Iowa.</p>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
